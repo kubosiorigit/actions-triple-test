@@ -1,0 +1,39 @@
+name: triple-build
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: hello-linux
+            bin: hello
+          - os: windows-latest
+            artifact: hello-windows
+            bin: hello.exe
+          - os: macos-latest
+            artifact: hello-macos
+            bin: hello
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+      - name: Show machine
+        shell: bash
+        run: |
+          echo "runner: ${{ matrix.os }}"
+          uname -a || true
+          go version
+      - name: Build
+        run: go build -o ${{ matrix.bin }} .
+      - name: Run
+        shell: bash
+        run: ./${{ matrix.bin }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.bin }}
